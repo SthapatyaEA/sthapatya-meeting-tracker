@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meeting Tracker — Sthapatya Leasing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0e2748; --navy-2:#173a63; --navy-3:#1e4a7c;
+    --amber:#f59e0b; --amber-d:#d97706; --amber-l:#fbbf24;
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f1f5f9;
+    --card:#ffffff; --green:#16a34a; --red:#dc2626; --ok-bg:#dcfce7; --warn-bg:#fef3c7;
+    --radius:14px; --shadow:0 1px 3px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  button{font-family:inherit;cursor:pointer}
+  .hide{display:none !important}
+
+  /* ---------- Top bar ---------- */
+  header.topbar{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;
+    display:flex;align-items:center;gap:16px;padding:12px 20px;box-shadow:0 2px 10px rgba(14,39,72,.25)}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.2px}
+  .brand .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--amber),var(--amber-d));
+    display:grid;place-items:center;color:var(--navy);font-weight:800;font-size:17px}
+  .brand small{display:block;font-weight:500;font-size:11px;color:#9fb6d4;letter-spacing:.6px;text-transform:uppercase}
+  nav.tabs{display:flex;gap:4px;margin-left:12px}
+  nav.tabs button{background:transparent;border:0;color:#c7d6ea;padding:9px 14px;border-radius:9px;font-weight:600;font-size:14px}
+  nav.tabs button:hover{background:rgba(255,255,255,.08);color:#fff}
+  nav.tabs button.active{background:var(--amber);color:var(--navy)}
+  .spacer{flex:1}
+  .whoami{font-size:12.5px;color:#9fb6d4;text-align:right;line-height:1.3}
+  .btn-ghost{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);color:#fff;padding:8px 12px;border-radius:9px;font-weight:600;font-size:13px}
+  .btn-ghost:hover{background:rgba(255,255,255,.18)}
+
+  /* ---------- Layout ---------- */
+  main{max-width:960px;margin:0 auto;padding:26px 20px 80px}
+  .page-head{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .page-head h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.3px}
+  .page-head .sub{color:var(--muted);font-size:13px}
+
+  /* ---------- Buttons ---------- */
+  .btn{background:var(--amber);color:var(--navy);border:0;padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px}
+  .btn:hover{background:var(--amber-l)}
+  .btn.navy{background:var(--navy);color:#fff}
+  .btn.navy:hover{background:var(--navy-2)}
+  .btn.sm{padding:7px 12px;font-size:13px;border-radius:9px}
+  .btn.outline{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+  .btn.outline:hover{border-color:var(--navy-3);background:#f8fafc}
+  .btn.danger{background:#fff;color:var(--red);border:1.5px solid #fecaca}
+  .btn.danger:hover{background:#fef2f2}
+
+  /* ---------- Cards / inputs ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .field{display:block;margin-bottom:14px}
+  .field label{display:block;font-weight:600;font-size:13px;margin-bottom:6px;color:#334155}
+  .field .opt{color:var(--muted);font-weight:500}
+  input[type=text],input[type=date],input[type=email],textarea,select{
+    width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus,select:focus{outline:0;border-color:var(--amber);box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+  textarea{resize:vertical;line-height:1.55}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:150px}
+
+  /* ---------- Meetings list ---------- */
+  .toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .toolbar .search{flex:1;min-width:220px;position:relative}
+  .toolbar .search input{padding-left:38px}
+  .toolbar .search svg{position:absolute;left:12px;top:12px;color:var(--muted)}
+  .m-card{padding:16px 18px;margin-bottom:12px;cursor:pointer;transition:.12s;display:flex;gap:14px;align-items:flex-start}
+  .m-card:hover{border-color:var(--navy-3);transform:translateY(-1px)}
+  .m-card .date-badge{flex:none;width:56px;text-align:center;background:var(--navy);color:#fff;border-radius:10px;padding:8px 4px}
+  .m-card .date-badge .d{font-size:19px;font-weight:800;line-height:1}
+  .m-card .date-badge .m{font-size:11px;color:var(--amber-l);text-transform:uppercase;font-weight:700}
+  .m-card .date-badge .y{font-size:10px;color:#9fb6d4}
+  .m-card h3{margin:0 0 4px;font-size:16px;font-weight:700}
+  .m-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.5;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .m-card .meta{margin-top:8px;display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center}
+  .pill{display:inline-flex;align-items:center;gap:5px;background:var(--warn-bg);color:var(--amber-d);padding:2px 9px;border-radius:20px;font-weight:700;font-size:11.5px}
+  .pill.done{background:var(--ok-bg);color:var(--green)}
+
+  /* ---------- Detail ---------- */
+  .summary-box{white-space:pre-wrap;line-height:1.6;font-size:14.5px;color:#1e293b;
+    background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .section-title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;margin:26px 0 12px}
+  .section-title .count{background:var(--navy);color:#fff;font-size:12px;border-radius:20px;padding:1px 9px;font-weight:700}
+
+  /* ---------- Action item rows ---------- */
+  .ai{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}
+  .ai.done{background:#f6fef9;border-color:#bbf7d0}
+  .ai-top{display:flex;gap:12px;align-items:flex-start}
+  .chk{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #cbd5e1;background:#fff;display:grid;place-items:center;margin-top:1px}
+  .chk.on{background:var(--green);border-color:var(--green)}
+  .chk svg{color:#fff;opacity:0;transition:.1s}
+  .chk.on svg{opacity:1}
+  .ai .task-txt{flex:1;font-weight:600;font-size:14.5px;line-height:1.4}
+  .ai.done .task-txt{text-decoration:line-through;color:var(--muted)}
+  .ai .sub{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;margin-left:36px}
+  .ai .sub .mini{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .ai .sub input,.ai .sub select{padding:6px 9px;font-size:12.5px;border-radius:8px}
+  .ai .remarks{margin-left:36px;margin-top:8px}
+  .ai .remarks textarea{font-size:13px;padding:8px 10px;min-height:38px}
+  .ai .del{background:transparent;border:0;color:#cbd5e1;font-size:18px;padding:2px 6px;border-radius:6px}
+  .ai .del:hover{color:var(--red);background:#fef2f2}
+  .add-ai{display:flex;gap:8px;margin-top:6px}
+  .add-ai input{flex:1}
+
+  /* ---------- All items table ---------- */
+  .filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+  .seg{display:inline-flex;background:#fff;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{background:#fff;border:0;padding:8px 15px;font-weight:600;font-size:13px;color:var(--muted)}
+  .seg button.active{background:var(--navy);color:#fff}
+  .ai-list-item{padding:14px 16px;margin-bottom:10px}
+  .ai-list-item .head{display:flex;gap:12px;align-items:flex-start}
+  .ai-list-item .mtitle{font-size:12px;color:var(--amber-d);font-weight:700;cursor:pointer}
+  .ai-list-item .mtitle:hover{text-decoration:underline}
+
+  /* ---------- Login ---------- */
+  .login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;
+    background:radial-gradient(1200px 600px at 50% -10%,#1e4a7c 0%,var(--navy) 55%)}
+  .login-card{width:100%;max-width:410px;background:#fff;border-radius:20px;padding:34px 30px;box-shadow:0 24px 60px rgba(2,12,27,.4)}
+  .login-card .brand{color:var(--navy);justify-content:center;margin-bottom:6px;font-size:20px}
+  .login-card .brand small{color:var(--muted);text-align:center}
+  .login-card h2{text-align:center;margin:14px 0 4px;font-size:19px}
+  .login-card .lead{text-align:center;color:var(--muted);font-size:13.5px;margin:0 0 22px;line-height:1.5}
+  .login-card .btn{width:100%;justify-content:center;padding:12px;font-size:15px}
+  .note{font-size:12px;color:var(--muted);text-align:center;margin-top:16px;line-height:1.5}
+  .msg{padding:11px 14px;border-radius:10px;font-size:13.5px;margin-bottom:14px;line-height:1.45}
+  .msg.ok{background:var(--ok-bg);color:#15803d}
+  .msg.err{background:#fef2f2;color:var(--red)}
+  .msg.info{background:#eff6ff;color:#1d4ed8}
+
+  /* ---------- Modal ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(8,20,38,.55);z-index:40;display:grid;place-items:start center;padding:40px 16px;overflow:auto}
+  .modal{width:100%;max-width:640px;background:#fff;border-radius:18px;padding:24px;box-shadow:0 30px 70px rgba(2,12,27,.45)}
+  .modal h2{margin:0 0 4px;font-size:19px}
+  .modal .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--muted)}
+  .empty .big{font-size:40px;margin-bottom:8px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;
+    padding:12px 20px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:var(--shadow);z-index:60;opacity:0;transition:.2s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+  .config-warn{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;padding:14px 16px;border-radius:12px;margin:16px auto;max-width:960px;font-size:13.5px;line-height:1.5}
+  @media(max-width:640px){ nav.tabs button{padding:9px 10px;font-size:13px} .whoami{display:none} main{padding:18px 14px 70px} }
+</style>
+</head>
+<body>
+
+<!-- =================== CONFIG =================== -->
+<script>
+  /* Fill these two after creating the Supabase project.
+     Dashboard → Project Settings → Data API / API Keys.
+     SUPABASE_URL  = Project URL      (https://xxxx.supabase.co)
+     SUPABASE_ANON_KEY = anon / public key (safe to expose in the browser) */
+  const SUPABASE_URL = "https://xnxyvlxvcrhlobewbjxt.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_2CnTfUUWANRhUMIuXosZLw_hehh50se";
+</script>
+
+<div id="root"></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   Sthapatya Meeting Tracker — app logic (vanilla JS)
+   ============================================================ */
+const CONFIGURED = SUPABASE_URL.indexOf("supabase.co") > -1 && SUPABASE_ANON_KEY.length > 20;
+let sb = null;
+if (CONFIGURED) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const root = document.getElementById('root');
+let session = null;
+let state = { tab:'meetings', search:'', filter:'open', meetings:[], items:[], current:null };
+
+/* ---------- helpers ---------- */
+const el = (h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild;};
+const esc = (s)=> (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function fmtDate(d){ if(!d) return {d:'—',m:'',y:''}; const x=new Date(d+'T00:00:00'); return {d:x.getDate(),m:MON[x.getMonth()],y:x.getFullYear()};}
+function fmtDateLong(d){ if(!d) return 'No date'; const x=new Date(d+'T00:00:00'); return x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900);}
+const CHK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};};
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+async function boot(){
+  if(!CONFIGURED){ renderConfigNeeded(); return; }
+  const { data } = await sb.auth.getSession();
+  session = data.session;
+  sb.auth.onAuthStateChange((_e,s)=>{ const was=!!session; session=s; if(!!s!==was){ s?afterLogin():renderLogin(); }});
+  if(session) afterLogin(); else renderLogin();
+}
+async function afterLogin(){ state.tab='meetings'; await loadMeetings(); }
+
+function renderConfigNeeded(){
+  root.innerHTML='';
+  root.appendChild(el(`<div class="login-wrap"><div class="login-card">
+    <div class="brand"><span class="mark">S</span><div>Sthapatya<small>Meeting Tracker</small></div></div>
+    <h2>Almost ready</h2>
+    <p class="lead">This app just needs the Supabase project URL and anon key pasted into the config block at the top of <b>index.html</b>. Once deployed with those values, the login screen appears here.</p>
+  </div></div>`));
+}
+
+function renderLogin(){
+  root.innerHTML='';
+  const card = el(`<div class="login-wrap"><div class="login-card">
+    <div class="brand"><span class="mark">S</span><div>Sthapatya Leasing<small>Meeting Tracker</small></div></div>
+    <h2>Sign in</h2>
+    <p class="lead">Enter your work email. We'll send a one-tap sign-in link — no password to remember.</p>
+    <div id="loginMsg"></div>
+    <form id="loginForm" class="field" style="margin-bottom:0">
+      <input type="email" id="email" placeholder="you@sthapatyaleasing.com" autocomplete="email" required />
+      <button class="btn" type="submit" style="margin-top:12px">Send sign-in link</button>
+    </form>
+    <p class="note">Only team members added by the admin can sign in.<br>Check your inbox (and spam) for the link.</p>
+  </div></div>`);
+  root.appendChild(card);
+  card.querySelector('#loginForm').addEventListener('submit', async(e)=>{
+    e.preventDefault();
+    const email = card.querySelector('#email').value.trim();
+    const msg = card.querySelector('#loginMsg');
+    const btn = card.querySelector('button');
+    if(!email) return;
+    btn.disabled=true; btn.textContent='Sending…';
+    const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false, emailRedirectTo: window.location.origin } });
+    btn.disabled=false; btn.textContent='Send sign-in link';
+    if(error){
+      const denied = /not allowed|signups|user|otp_disabled|Signups not allowed/i.test(error.message);
+      msg.innerHTML = `<div class="msg err">${denied ? "This email isn't on the access list. Ask the admin to add you." : esc(error.message)}</div>`;
+    } else {
+      msg.innerHTML = `<div class="msg ok">Link sent to <b>${esc(email)}</b>. Open it on this device to sign in.</div>`;
+    }
+  });
+}
+async function signOut(){ await sb.auth.signOut(); session=null; renderLogin(); }
+
+/* ============================================================
+   SHELL (top bar + tabs)
+   ============================================================ */
+function shell(inner){
+  root.innerHTML='';
+  const email = session?.user?.email || '';
+  const wrap = el(`<div>
+    <header class="topbar">
+      <div class="brand"><span class="mark">S</span><div>Sthapatya<small>Meeting Tracker</small></div></div>
+      <nav class="tabs">
+        <button data-tab="meetings" class="${state.tab==='meetings'?'active':''}">Meetings</button>
+        <button data-tab="actions" class="${state.tab==='actions'?'active':''}">Action Items</button>
+      </nav>
+      <div class="spacer"></div>
+      <div class="whoami">${esc(email)}</div>
+      <button class="btn-ghost" id="signout">Sign out</button>
+    </header>
+    <main id="main"></main>
+  </div>`);
+  root.appendChild(wrap);
+  wrap.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{
+    state.tab=b.dataset.tab; state.current=null;
+    if(state.tab==='meetings') renderMeetings(); else renderActions();
+  }));
+  wrap.querySelector('#signout').addEventListener('click',signOut);
+  wrap.querySelector('#main').appendChild(inner);
+}
+
+/* ============================================================
+   DATA
+   ============================================================ */
+async function loadMeetings(){
+  const { data, error } = await sb.from('meetings').select('*').order('meeting_date',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false});
+  if(error){ toast('Load failed: '+error.message); return; }
+  state.meetings = data||[];
+  const { data:items } = await sb.from('action_items').select('meeting_id,done');
+  const map={}; (items||[]).forEach(i=>{ map[i.meeting_id]=map[i.meeting_id]||{open:0,total:0}; map[i.meeting_id].total++; if(!i.done)map[i.meeting_id].open++; });
+  state.meetings.forEach(m=>{ m._c = map[m.id]||{open:0,total:0}; });
+  renderMeetings();
+}
+
+function renderMeetings(){
+  const body = el('<div></div>');
+  body.appendChild(el(`<div class="page-head">
+    <div><h1>Meetings</h1><div class="sub">${state.meetings.length} recorded</div></div>
+    <div class="spacer" style="flex:1"></div>
+    <button class="btn" id="addMeeting">+ Add meeting</button>
+  </div>`));
+  body.appendChild(el(`<div class="toolbar">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" id="search" placeholder="Search title, date or summary text…" value="${esc(state.search)}"/>
+    </div>
+  </div>`));
+  const list = el('<div id="mlist"></div>');
+  body.appendChild(list);
+  shell(body);
+
+  const drawList=()=>{
+    const q=state.search.trim().toLowerCase();
+    const rows = state.meetings.filter(m=>{
+      if(!q) return true;
+      return (m.title||'').toLowerCase().includes(q)
+        || (m.summary||'').toLowerCase().includes(q)
+        || fmtDateLong(m.meeting_date).toLowerCase().includes(q)
+        || (m.meeting_date||'').includes(q);
+    });
+    list.innerHTML='';
+    if(!rows.length){ list.appendChild(el(`<div class="empty"><div class="big">🗂️</div>${state.meetings.length? 'No meetings match your search.' : 'No meetings yet. Add your first one.'}</div>`)); return; }
+    rows.forEach(m=>{
+      const d=fmtDate(m.meeting_date);
+      const c=m._c||{open:0,total:0};
+      const pill = c.total? (c.open? `<span class="pill">${c.open} open</span>` : `<span class="pill done">✓ all done</span>`) : '';
+      const card=el(`<div class="card m-card">
+        <div class="date-badge"><div class="d">${d.d}</div><div class="m">${d.m}</div><div class="y">${d.y}</div></div>
+        <div style="flex:1;min-width:0">
+          <h3>${esc(m.title)}</h3>
+          <p>${esc((m.summary||'').replace(/\s+/g,' ').slice(0,200)) || '<i>No summary</i>'}</p>
+          <div class="meta">${pill}${c.total?`<span>${c.total} action item${c.total>1?'s':''}</span>`:'<span>No action items</span>'}</div>
+        </div>
+        <button class="btn outline sm copy-btn">Copy</button>
+      </div>`);
+      card.addEventListener('click',(e)=>{ if(e.target.closest('.copy-btn'))return; openMeeting(m.id); });
+      card.querySelector('.copy-btn').addEventListener('click',(e)=>{ e.stopPropagation(); copySummary(m); });
+      list.appendChild(card);
+    });
+  };
+  drawList();
+  body.querySelector('#search').addEventListener('input', debounce((e)=>{ state.search=e.target.value; drawList(); },150));
+  body.querySelector('#addMeeting').addEventListener('click',()=>openMeetingForm());
+}
+
+function openMeetingForm(existing){
+  const today=new Date().toISOString().slice(0,10);
+  const m = existing||{title:'',meeting_date:today,summary:''};
+  const ov=el(`<div class="overlay"><div class="modal">
+    <h2>${existing?'Edit meeting':'Add meeting'}</h2>
+    <p class="sub">Paste your ready-made summary — nothing is forced.</p>
+    <div class="field"><label>Title</label><input type="text" id="f_title" placeholder="e.g. Site visit — Mahindra World City" value="${esc(m.title)}"/></div>
+    <div class="field" style="max-width:220px"><label>Date</label><input type="date" id="f_date" value="${esc(m.meeting_date||today)}"/></div>
+    <div class="field"><label>Summary <span class="opt">— paste here</span></label>
+      <textarea id="f_summary" rows="11" placeholder="Paste the finished meeting summary…">${esc(m.summary)}</textarea></div>
+    <div class="modal-actions">
+      <button class="btn outline" id="cancel">Cancel</button>
+      <button class="btn" id="save">${existing?'Save changes':'Save meeting'}</button>
+    </div>
+  </div></div>`);
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();
+  ov.addEventListener('mousedown',e=>{ if(e.target===ov) close(); });
+  ov.querySelector('#cancel').addEventListener('click',close);
+  ov.querySelector('#f_title').focus();
+  ov.querySelector('#save').addEventListener('click',async()=>{
+    const title=ov.querySelector('#f_title').value.trim();
+    const date=ov.querySelector('#f_date').value||null;
+    const summary=ov.querySelector('#f_summary').value;
+    if(!title){ ov.querySelector('#f_title').focus(); toast('A title is needed'); return; }
+    const btn=ov.querySelector('#save'); btn.disabled=true; btn.textContent='Saving…';
+    let res;
+    if(existing){ res=await sb.from('meetings').update({title,meeting_date:date,summary}).eq('id',existing.id); }
+    else { res=await sb.from('meetings').insert({title,meeting_date:date,summary,created_by:session.user.id}); }
+    if(res.error){ btn.disabled=false; btn.textContent='Save meeting'; toast('Error: '+res.error.message); return; }
+    close(); toast(existing?'Meeting updated':'Meeting saved'); await loadMeetings();
+    if(existing && state.current) openMeeting(existing.id);
+  });
+}
+
+async function openMeeting(id){
+  const { data:m } = await sb.from('meetings').select('*').eq('id',id).single();
+  if(!m){ toast('Meeting not found'); return; }
+  const { data:items } = await sb.from('action_items').select('*').eq('meeting_id',id).order('done').order('created_at');
+  state.current=m; m._items=items||[];
+  drawDetail(m);
+}
+function drawDetail(m){
+  const body=el('<div></div>');
+  const back=el(`<div class="page-head">
+    <button class="btn outline sm" id="back">← Meetings</button>
+  </div>`);
+  body.appendChild(back);
+  body.appendChild(el(`<div class="card" style="padding:20px 22px">
+    <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+      <div style="flex:1;min-width:0">
+        <h1 style="margin:0 0 4px;font-size:21px">${esc(m.title)}</h1>
+        <div class="sub" style="color:var(--muted);font-size:13px">${fmtDateLong(m.meeting_date)}</div>
+      </div>
+      <button class="btn navy sm" id="copy">⧉ Copy summary</button>
+      <button class="btn outline sm" id="wa">WhatsApp</button>
+      <button class="btn outline sm" id="edit">Edit</button>
+      <button class="btn danger sm" id="del">Delete</button>
+    </div>
+    <div class="section-title" style="margin-top:18px">Summary</div>
+    <div class="summary-box">${esc(m.summary)|| '<i style="color:#94a3b8">No summary added.</i>'}</div>
+  </div>`));
+
+  const open=m._items.filter(i=>!i.done).length;
+  const sect=el(`<div>
+    <div class="section-title">Action items <span class="count">${open} open / ${m._items.length}</span></div>
+    <div id="ailist"></div>
+    <div class="card" style="padding:12px 14px;margin-top:4px">
+      <div class="add-ai">
+        <input type="text" id="newtask" placeholder="Type a task and press Enter — quick and rough is fine"/>
+        <button class="btn sm" id="addtask">Add</button>
+      </div>
+    </div>
+  </div>`);
+  body.appendChild(sect);
+  shell(body);
+
+  body.querySelector('#back').addEventListener('click',()=>{ state.current=null; renderMeetings(); });
+  body.querySelector('#copy').addEventListener('click',()=>copySummary(m));
+  body.querySelector('#wa').addEventListener('click',()=>waShare(m));
+  body.querySelector('#edit').addEventListener('click',()=>openMeetingForm(m));
+  body.querySelector('#del').addEventListener('click',()=>delMeeting(m));
+
+  const ailist=body.querySelector('#ailist');
+  const drawItems=()=>{ ailist.innerHTML=''; if(!m._items.length){ ailist.appendChild(el('<div class="empty" style="padding:22px"><div style="font-size:13px">No action items yet — add tasks below.</div></div>')); } m._items.forEach(it=>ailist.appendChild(aiRow(it,m))); };
+  drawItems();
+
+  const addTask=async()=>{
+    const inp=body.querySelector('#newtask'); const t=inp.value.trim(); if(!t)return;
+    inp.value='';
+    const { data, error }=await sb.from('action_items').insert({meeting_id:m.id,task:t}).select().single();
+    if(error){ toast('Error: '+error.message); return; }
+    m._items.push(data); drawItems(); inp.focus();
+  };
+  body.querySelector('#addtask').addEventListener('click',addTask);
+  body.querySelector('#newtask').addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();addTask();} });
+}
+
+function aiRow(it,m){
+  const row=el(`<div class="ai ${it.done?'done':''}">
+    <div class="ai-top">
+      <div class="chk ${it.done?'on':''}" title="Mark done">${CHK}</div>
+      <div class="task-txt" contenteditable="true" spellcheck="false"></div>
+      <button class="del" title="Delete">×</button>
+    </div>
+    <div class="sub">
+      <span class="mini">👤 <input type="text" class="f_owner" placeholder="owner" value="${esc(it.owner)}" style="width:110px"/></span>
+      <span class="mini">📅 <input type="date" class="f_due" value="${esc(it.due_date)}"/></span>
+    </div>
+    <div class="remarks"><textarea class="f_remarks" placeholder="Remarks / notes — edit anytime">${esc(it.remarks)}</textarea></div>
+  </div>`);
+  row.querySelector('.task-txt').textContent=it.task||'';
+  const save=debounce(async(patch)=>{
+    const { error }=await sb.from('action_items').update(patch).eq('id',it.id);
+    if(error) toast('Save failed: '+error.message);
+  },400);
+  row.querySelector('.chk').addEventListener('click',async()=>{
+    it.done=!it.done; row.classList.toggle('done',it.done); row.querySelector('.chk').classList.toggle('on',it.done);
+    await sb.from('action_items').update({done:it.done}).eq('id',it.id);
+    m._items.sort((a,b)=>(a.done-b.done));
+    const openN=m._items.filter(i=>!i.done).length;
+    const cnt=document.querySelector('.section-title .count'); if(cnt) cnt.textContent=`${openN} open / ${m._items.length}`;
+  });
+  const tt=row.querySelector('.task-txt');
+  tt.addEventListener('blur',()=>{ const v=tt.textContent.trim(); if(v!==it.task){ it.task=v; save({task:v}); }});
+  tt.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();tt.blur();}});
+  row.querySelector('.f_owner').addEventListener('input',e=>{ it.owner=e.target.value; save({owner:e.target.value||null}); });
+  row.querySelector('.f_due').addEventListener('input',e=>{ it.due_date=e.target.value||null; save({due_date:it.due_date}); });
+  row.querySelector('.f_remarks').addEventListener('input',e=>{ it.remarks=e.target.value; save({remarks:e.target.value||null}); });
+  row.querySelector('.del').addEventListener('click',async()=>{
+    if(!confirm('Delete this action item?'))return;
+    await sb.from('action_items').delete().eq('id',it.id);
+    m._items=m._items.filter(x=>x.id!==it.id); row.remove();
+    const openN=m._items.filter(i=>!i.done).length;
+    const cnt=document.querySelector('.section-title .count'); if(cnt) cnt.textContent=`${openN} open / ${m._items.length}`;
+  });
+  return row;
+}
+
+async function delMeeting(m){
+  if(!confirm(`Delete "${m.title}" and all its action items? This cannot be undone.`))return;
+  const { error }=await sb.from('meetings').delete().eq('id',m.id);
+  if(error){ toast('Error: '+error.message); return; }
+  toast('Meeting deleted'); state.current=null; await loadMeetings();
+}
+
+async function renderActions(){
+  const body=el('<div></div>');
+  body.appendChild(el(`<div class="page-head"><div><h1>Action Items</h1><div class="sub">Across every meeting</div></div></div>`));
+  const filt=el(`<div class="filters">
+    <div class="seg">
+      <button data-f="open" class="${state.filter==='open'?'active':''}">Not done</button>
+      <button data-f="done" class="${state.filter==='done'?'active':''}">Done</button>
+      <button data-f="all" class="${state.filter==='all'?'active':''}">All</button>
+    </div>
+    <div class="search" style="flex:1;min-width:200px;position:relative">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="position:absolute;left:12px;top:11px;color:var(--muted)"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" id="aisearch" placeholder="Search tasks, owners, remarks…" style="padding-left:38px"/>
+    </div>
+  </div>`);
+  body.appendChild(filt);
+  const list=el('<div id="ailistall"><div class="empty">Loading…</div></div>');
+  body.appendChild(list);
+  shell(body);
+
+  filt.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{ state.filter=b.dataset.f; renderActions(); }));
+
+  const mById={}; state.meetings.forEach(m=>mById[m.id]=m);
+  let query=sb.from('action_items').select('*, meetings(id,title,meeting_date)').order('done').order('due_date',{ascending:true,nullsFirst:false}).order('created_at');
+  if(state.filter==='open') query=query.eq('done',false);
+  if(state.filter==='done') query=query.eq('done',true);
+  const { data, error }=await query;
+  if(error){ list.innerHTML=`<div class="empty">Error: ${esc(error.message)}</div>`; return; }
+  state.items=data||[];
+
+  const draw=()=>{
+    const q=(filt.querySelector('#aisearch').value||'').trim().toLowerCase();
+    const rows=state.items.filter(it=>{
+      if(!q)return true;
+      return (it.task||'').toLowerCase().includes(q)||(it.owner||'').toLowerCase().includes(q)
+        ||(it.remarks||'').toLowerCase().includes(q)||(it.meetings?.title||'').toLowerCase().includes(q);
+    });
+    list.innerHTML='';
+    if(!rows.length){ list.appendChild(el(`<div class="empty"><div class="big">✅</div>${state.filter==='open'?'No open action items. All caught up.':'Nothing here.'}</div>`)); return; }
+    rows.forEach(it=>list.appendChild(allRow(it)));
+  };
+  draw();
+  filt.querySelector('#aisearch').addEventListener('input',debounce(draw,150));
+}
+
+function allRow(it){
+  const due=it.due_date?fmtDateLong(it.due_date):'';
+  const overdue=it.due_date && !it.done && it.due_date < new Date().toISOString().slice(0,10);
+  const row=el(`<div class="card ai-list-item ${it.done?'done':''}">
+    <div class="head">
+      <div class="chk ${it.done?'on':''}" title="Mark done">${CHK}</div>
+      <div style="flex:1;min-width:0">
+        <div class="mtitle">${esc(it.meetings?.title||'—')} · ${fmtDateLong(it.meetings?.meeting_date)}</div>
+        <div class="task-txt" style="font-weight:600;font-size:14.5px;margin-top:2px;${it.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(it.task)}</div>
+        <div class="sub" style="margin-left:0;margin-top:7px">
+          ${it.owner?`<span class="mini">👤 ${esc(it.owner)}</span>`:''}
+          ${due?`<span class="mini" style="${overdue?'color:var(--red);font-weight:600':''}">📅 ${esc(due)}${overdue?' · overdue':''}</span>`:''}
+        </div>
+        <div class="remarks" style="margin-left:0;margin-top:8px"><textarea class="f_remarks" placeholder="Remarks / notes…">${esc(it.remarks)}</textarea></div>
+      </div>
+    </div>
+  </div>`);
+  row.querySelector('.mtitle').addEventListener('click',()=>{ state.tab='meetings'; openMeeting(it.meeting_id); });
+  row.querySelector('.chk').addEventListener('click',async()=>{
+    it.done=!it.done; await sb.from('action_items').update({done:it.done}).eq('id',it.id);
+    if(state.filter!=='all') row.remove(); else { row.classList.toggle('done',it.done); row.querySelector('.chk').classList.toggle('on',it.done); }
+  });
+  const rem=row.querySelector('.f_remarks');
+  const save=debounce(async()=>{ await sb.from('action_items').update({remarks:rem.value||null}).eq('id',it.id); },400);
+  rem.addEventListener('input',save);
+  return row;
+}
+
+function summaryText(m){
+  const lines=[`*${m.title}*`, fmtDateLong(m.meeting_date), '', (m.summary||'').trim()];
+  const items=(m._items||[]).filter(i=>!i.done);
+  if(items.length){ lines.push('', 'Open action items:'); items.forEach(i=>lines.push(`• ${i.task}${i.owner?' — '+i.owner:''}${i.due_date?' ('+fmtDateLong(i.due_date)+')':''}`)); }
+  return lines.join('\n');
+}
+async function copySummary(m){
+  if(!m._items){ const {data}=await sb.from('action_items').select('*').eq('meeting_id',m.id).eq('done',false); m._items=data||[]; }
+  const txt=summaryText(m);
+  try{ await navigator.clipboard.writeText(txt); toast('Summary copied — paste into WhatsApp/email'); }
+  catch(e){ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Summary copied'); }
+}
+function waShare(m){
+  if(!m._items) m._items=[];
+  const txt=summaryText(m);
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+
+boot();
+</script>
+</body>
+</html>
